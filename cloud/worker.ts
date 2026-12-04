@@ -28,7 +28,12 @@ export default {
     const url = new URL(request.url);
     const sent = request.headers.get("X-API-Key") ?? request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (key && url.pathname.startsWith(`/${key}/`)) url.pathname = url.pathname.slice(key.length + 1);
-    else if (!key || sent?.trim() !== key) return new Response("Not found", { status: 404 });
+    else if (!key || sent?.trim() !== key) {
+      // Why, without the key: shows in Observability > Logs and in the answer.
+      const reason = !key ? "no MCP_KEY on the Worker" : !sent ? "no key sent" : "wrong key";
+      console.log({ reason, method: request.method, path: url.pathname.length, headers: [...request.headers.keys()], sentLength: sent?.trim().length ?? 0, keyLength: key?.length ?? 0 });
+      return new Response(`Not found (${reason})`, { status: 404 });
+    }
     return getContainer(env.HANDLE).fetch(new Request(url, request));
   },
 };
