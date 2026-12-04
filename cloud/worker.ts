@@ -24,8 +24,9 @@ export class Handle extends Container<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const prefix = `/${env.MCP_KEY}`;
-    if (!env.MCP_KEY || !url.pathname.startsWith(prefix + "/")) return new Response("Not found", { status: 404 });
+    const key = env.MCP_KEY?.trim();
+    const prefix = `/${key}`;
+    if (!key || !url.pathname.startsWith(prefix + "/")) return new Response("Not found", { status: 404 });
     url.pathname = url.pathname.slice(prefix.length);
     return getContainer(env.HANDLE).fetch(new Request(url, request));
   },
