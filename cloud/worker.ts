@@ -20,14 +20,15 @@ export class Handle extends Container<Env> {
   }
 }
 
-// Only https://<worker>/<MCP_KEY>/mcp reaches the server.
+// Auth: the key as `Authorization: Bearer <key>` or `X-API-Key: <key>` (claude.ai "API key"),
+// or in the path, https://<worker>/<MCP_KEY>/mcp.
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
     const key = env.MCP_KEY?.trim();
-    const prefix = `/${key}`;
-    if (!key || !url.pathname.startsWith(prefix + "/")) return new Response("Not found", { status: 404 });
-    url.pathname = url.pathname.slice(prefix.length);
+    const url = new URL(request.url);
+    const sent = request.headers.get("X-API-Key") ?? request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+    if (key && url.pathname.startsWith(`/${key}/`)) url.pathname = url.pathname.slice(key.length + 1);
+    else if (!key || sent?.trim() !== key) return new Response("Not found", { status: 404 });
     return getContainer(env.HANDLE).fetch(new Request(url, request));
   },
 };
